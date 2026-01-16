@@ -73,16 +73,17 @@ public static class Logic
 
 	private static async Task RunPrioritizedSemaphoreSlim()
 	{
-		const int maxCount = 7;
-		const int initialCount = 7;
+		const int maxCount = 4;
+		const int initialCount = 4;
 
 		var semaphore = new PrioritizedSemaphoreSlimWrapper(initialCount, maxCount);
 
-		var tasksHigh = ConstructTasks("high", 5, true);
-		var tasksLow = ConstructTasks("low", 6, false);
+		var tasksHigh = ConstructTasks("high", 2, true);
+		var tasksLow = ConstructTasks("low", 3, false);
 		var tasksHighAgain = ConstructTasks("highAgain", 4, true);
+		var tasksLowAgain = ConstructTasks("lowAgain", 3, false);
 
-		await Task.WhenAll(tasksHigh.Concat(tasksLow).Concat(tasksHighAgain));
+		await Task.WhenAll(tasksHigh.Concat(tasksLow).Concat(tasksHighAgain).Concat(tasksLowAgain).ToArray());
 
 		return;
 
@@ -94,12 +95,13 @@ public static class Logic
 				var i1 = i;
 				var task = Task.Run(async () =>
 				{
+					Console.WriteLine($"Running Wait for {name} ({i1}) ; highPriority? {highPriority}");
 					Func<Func<Task>, Task> waitFunc = highPriority ? semaphore.RunWithWaitHighAsync : semaphore.RunWithWaitLowAsync;
 
 					await waitFunc(async () =>
 					{
-						await Task.Delay(TimeSpan.FromSeconds(2 + Random.Shared.Next(0, 3)));
-						Console.WriteLine($"Completed {name} ({i1}); ");
+						await Task.Delay(TimeSpan.FromSeconds(2));
+						Console.WriteLine($"Completed {name} ({i1})");
 					});
 				});
 

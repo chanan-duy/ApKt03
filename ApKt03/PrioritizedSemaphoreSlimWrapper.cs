@@ -4,7 +4,6 @@ public class PrioritizedSemaphoreSlimWrapper
 {
 	private readonly SemaphoreSlim _mainSemaphore;
 	private readonly SemaphoreSlim _gateSemaphore = new(1, 1);
-	private readonly SemaphoreSlim _stateSemaphore = new(1, 1);
 	private int _highWaiters;
 
 	public PrioritizedSemaphoreSlimWrapper(int initialCount, int maxCount)
@@ -14,21 +13,12 @@ public class PrioritizedSemaphoreSlimWrapper
 
 	public async Task RunWithWaitHighAsync(Func<Task> func)
 	{
-		await _stateSemaphore.WaitAsync();
-		try
+		if (Interlocked.Increment(ref _highWaiters) == 1)
 		{
-			_highWaiters += 1;
-			if (_highWaiters == 1)
-			{
-				await _gateSemaphore.WaitAsync();
-			}
-		}
-		finally
-		{
-			_stateSemaphore.Release();
+			await _gateSemaphore.WaitAsync().ConfigureAwait(false);
 		}
 
-		await _mainSemaphore.WaitAsync();
+		await _mainSemaphore.WaitAsync().ConfigureAwait(false);
 		try
 		{
 			await func();
@@ -37,31 +27,28 @@ public class PrioritizedSemaphoreSlimWrapper
 		{
 			_mainSemaphore.Release();
 
-			await _stateSemaphore.WaitAsync();
-			try
+			if (Interlocked.Decrement(ref _highWaiters) == 0)
 			{
-				_highWaiters--;
-				if (_highWaiters == 0)
-				{
-					_gateSemaphore.Release();
-				}
-			}
-			finally
-			{
-				_stateSemaphore.Release();
+				_gateSemaphore.Release();
 			}
 		}
 	}
 
 	public async Task RunWithWaitLowAsync(Func<Task> func)
 	{
-		await _gateSemaphore.WaitAsync();
-		_gateSemaphore.Release();
-
-		await _mainSemaphore.WaitAsync();
+		await _gateSemaphore.WaitAsync().ConfigureAwait(false);
 		try
 		{
-			await func();
+			await _mainSemaphore.WaitAsync().ConfigureAwait(false);
+		}
+		finally
+		{
+			_gateSemaphore.Release();
+		}
+
+		try
+		{
+			await func().ConfigureAwait(false);
 		}
 		finally
 		{
