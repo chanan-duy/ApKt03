@@ -10,7 +10,7 @@ public static class Logic
 
 		Console.WriteLine("Running non-async Wait Semaphore Slim:");
 		var stopwatch = Stopwatch.StartNew();
-		// await RunSemaphoreSlim(httpClient, false);
+		await RunSemaphoreSlim(httpClient, false);
 		stopwatch.Stop();
 		Console.WriteLine($"Took: {stopwatch.ElapsedMilliseconds:N0}ms");
 
@@ -18,7 +18,7 @@ public static class Logic
 
 		Console.WriteLine("Running async Wait Semaphore Slim:");
 		stopwatch.Restart();
-		// await RunSemaphoreSlim(httpClient, true);
+		await RunSemaphoreSlim(httpClient, true);
 		stopwatch.Stop();
 		Console.WriteLine($"Took: {stopwatch.ElapsedMilliseconds:N0}ms");
 
