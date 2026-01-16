@@ -39,6 +39,7 @@ public static class Logic
 		var tasks = new Task[toRunCount];
 		for (var i = 0; i < tasks.Length; i++)
 		{
+			var i1 = i;
 			var task = Task.Run(async () =>
 			{
 				if (useAsyncWait)
@@ -54,7 +55,7 @@ public static class Logic
 				try
 				{
 					var result = await client.GetByteArrayAsync(url);
-					Console.WriteLine($"Completed: {result.Length}");
+					Console.Write($"Completed ({i1}), got: {result.Length} bytes; ");
 				}
 				finally
 				{
@@ -66,9 +67,13 @@ public static class Logic
 		}
 
 		await Task.WhenAll(tasks);
+
+		Console.Write(Environment.NewLine);
 	}
 
 	private static async Task RunPrioritizedSemaphoreSlim()
 	{
+		const int toRunCount = 50;
+		const int initialCount = 10;
 	}
 }
